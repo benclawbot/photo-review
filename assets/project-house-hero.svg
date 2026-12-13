@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="414" viewBox="0 0 1200 414" role="img" aria-labelledby="title">
+<title id="title">Photo Review · @benclawbot</title>
+<defs><clipPath id="scene"><path d="M730 49H1200V414H730Z"/></clipPath></defs>
+<rect width="1200" height="414" fill="#e8e2fc"/>
+<path d="M0 0H1200V8H0Z" fill="#a571e7"/><path d="M68 68H1131 M68 388H1131" stroke="#6539ae" stroke-opacity=".45"/>
+<text x="70" y="50" fill="#6539ae" font-family="monospace" font-size="16" font-weight="bold" letter-spacing="1.8">PROJECT HOUSE / DESKTOP, MEDIA &amp; CREATIVE TOOLS</text>
+<text x="1131" y="50" text-anchor="end" fill="#251a40" font-family="monospace" font-size="15">@BENCLAWBOT</text>
+<g clip-path="url(#scene)"><path d="M742 65H1150 M742 365H1150 M740 65V365 M1090 65V365" fill="none" stroke="#6539ae" opacity=".27"/><g transform="rotate(-15 883 205)"><rect x="800" y="82" width="166" height="245" fill="#e8e2fc" stroke="#6539ae" stroke-width="3"/><rect x="811" y="94" width="144" height="188" fill="#a571e7" fill-opacity=".55"/><path d="M812 242l78 -78 65 62v56h-143z" fill="#6539ae" opacity=".72"/><circle cx="915" cy="149" r="17" fill="#e8e2fc"/></g><g transform="rotate(2 948 205)"><rect x="865" y="86" width="166" height="245" fill="#e8e2fc" stroke="#6539ae" stroke-width="3"/><rect x="876" y="98" width="144" height="188" fill="#a571e7" fill-opacity=".55"/><path d="M877 246l78 -78 65 62v56h-143z" fill="#6539ae" opacity=".72"/><circle cx="980" cy="153" r="17" fill="#e8e2fc"/></g><g transform="rotate(13 1013 205)"><rect x="930" y="90" width="166" height="245" fill="#e8e2fc" stroke="#6539ae" stroke-width="3"/><rect x="941" y="102" width="144" height="188" fill="#a571e7" fill-opacity=".55"/><path d="M942 250l78 -78 65 62v56h-143z" fill="#6539ae" opacity=".72"/><circle cx="1045" cy="157" r="17" fill="#e8e2fc"/></g></g>
+<text fill="#251a40" font-family="DejaVu Sans, Helvetica, sans-serif" font-weight="bold" font-size="95" letter-spacing="-3"><tspan x="68" y="210">Photo Review</tspan></text>
+<text fill="#251a40" fill-opacity=".92" font-family="DejaVu Sans, Helvetica, sans-serif" font-size="23" letter-spacing="-.25"><tspan x="70" y="323">Review a Windows photo library by capture date and</tspan><tspan x="70" y="357">decide which shots to send to the Recycle Bin.</tspan></text>
+</svg>

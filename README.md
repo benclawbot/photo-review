@@ -1,5 +1,8 @@
 # Photo Review
 
+![Photo Review · Project House](assets/project-house-hero.svg)
+
+
 A local Windows gallery for reviewing files in `~/Downloads/Photos`. It supports browser previews where available, keyboard selection, date groups from EXIF capture metadata, and moving confirmed selections to the Windows Recycle Bin.
 
 ## Run
