@@ -21,3 +21,9 @@ The app listens only on `127.0.0.1:8765` and opens the gallery in your browser. 
 - Delete: open the confirmation for selected files
 
 Deletion sends files to the Windows Recycle Bin after confirmation.
+
+A date checkbox applies only to matches in the current search. Previous selections remain selected when the search changes. The confirmation shows every path, with hidden ones first. After a partial failure, review the reasons and use **Retry selected failures** to confirm only the checked files that failed.
+
+The grid uses reduced, orientation-corrected image previews. **Open file** still streams the original. Audio and video support bounded byte-range requests for seeking.
+
+Regression checks use synthetic files and a fake Recycle Bin: run `python -m unittest discover -s tests` and `node --test tests/grid.test.mjs`.

@@ -4,13 +4,15 @@ import ctypes
 import json
 import mimetypes
 import os
+import re
 import threading
 import webbrowser
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
-from PIL import Image
+from PIL import Image, ImageOps
 
 ROOT = (Path.home() / "Downloads" / "Photos").resolve()
 HERE = Path(__file__).resolve().parent
@@ -52,7 +54,102 @@ def recycle(path: Path) -> None:
         raise OSError(f"Windows file operation failed ({result})")
 
 
+BLOCK_SIZE = 64 * 1024
+MAX_RANGE = 1024 * 1024
+
+
+def byte_range(header: str, total: int) -> tuple[int, int]:
+    """One bounded inclusive range. Players request the next chunk as needed."""
+    match = re.fullmatch(r"bytes=([0-9]*)-([0-9]*)", header.strip(), re.IGNORECASE)
+    if not match or not any(match.groups()) or not total:
+        raise ValueError("Invalid range")
+    first, last = match.groups()
+    if first:
+        start = int(first)
+        stop = min(total - 1, int(last)) if last else total - 1
+    else:
+        start, stop = max(0, total - int(last)), total - 1
+    if start > stop:
+        raise ValueError("Range outside file")
+    return start, min(stop, start + MAX_RANGE - 1)
+
+
+def thumbnail(path: Path) -> bytes:
+    with Image.open(path) as image:
+        # Let the JPEG decoder downsample before allocating the decoded raster.
+        image.draft("RGB", (448, 448))
+        image.thumbnail((448, 448))
+        thumb = ImageOps.exif_transpose(image).convert("RGBA")
+        out = BytesIO()
+        thumb.save(out, format="PNG")
+        return out.getvalue()
+
+
 class Handler(BaseHTTPRequestHandler):
+    def serve_file(self, query: str, *, head: bool = False) -> None:
+        params = parse_qs(query)
+        try:
+            path = (ROOT / params.get("path", [""])[0]).resolve(strict=True)
+            if not path.is_relative_to(ROOT) or not path.is_file():
+                raise ValueError()
+            if params.get("thumb") == ["1"]:
+                body = thumbnail(path)
+                self.send_response(200)
+                self.send_header("Content-Type", "image/png")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.end_headers()
+                if not head:
+                    self.wfile.write(body)
+                return
+            source = path.open("rb")
+        except (BrokenPipeError, ConnectionResetError):
+            return
+        except (OSError, ValueError, Image.DecompressionBombError):
+            self.send_error(404)
+            return
+        with source:
+            total = os.fstat(source.fileno()).st_size
+            header = self.headers.get("Range") if not head else None
+            start, stop = 0, total - 1
+            if header is not None:
+                try:
+                    start, stop = byte_range(header, total)
+                except ValueError:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{total}")
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
+            remaining = stop - start + 1
+            self.send_response(206 if header is not None else 200)
+            if header is not None:
+                self.send_header("Content-Range", f"bytes {start}-{stop}/{total}")
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Type", mimetypes.guess_type(path.name)[0] or "application/octet-stream")
+            self.send_header("Content-Length", str(remaining))
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.end_headers()
+            if head:
+                return
+            source.seek(start)
+            try:
+                while remaining > 0:
+                    chunk = source.read(min(BLOCK_SIZE, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # Normal when the browser seeks or stops loading metadata.
+
+    def do_HEAD(self) -> None:
+        parsed = urlparse(self.path)
+        if parsed.path == "/file":
+            self.serve_file(parsed.query, head=True)
+        else:
+            self.send_error(404)
+
     def send_json(self, data: object, status: int = 200) -> None:
         body = json.dumps(data).encode("utf-8")
         self.send_response(status)
@@ -87,20 +184,7 @@ class Handler(BaseHTTPRequestHandler):
             files.sort(key=lambda item: item["path"].casefold())
             self.send_json(files)
         elif parsed.path == "/file":
-            relative = parse_qs(parsed.query).get("path", [""])[0]
-            try:
-                path = (ROOT / relative).resolve(strict=True)
-                if not path.is_relative_to(ROOT) or not path.is_file():
-                    raise ValueError()
-                body = path.read_bytes()
-                self.send_response(200)
-                self.send_header("Content-Type", mimetypes.guess_type(path.name)[0] or "application/octet-stream")
-                self.send_header("Content-Length", str(len(body)))
-                self.send_header("X-Content-Type-Options", "nosniff")
-                self.end_headers()
-                self.wfile.write(body)
-            except (OSError, ValueError):
-                self.send_error(404)
+            self.serve_file(parsed.query)
         else:
             self.send_error(404)
 
